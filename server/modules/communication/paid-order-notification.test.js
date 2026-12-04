@@ -22,9 +22,9 @@ test('duplicate and concurrent confirmed events send exactly one notification', 
   const f = fixture(); await Promise.all([notifyPaidOrder(order, f), notifyPaidOrder(order, f), notifyPaidOrder(order, f)]);
   assert.equal(f.sent.length, 1);
 });
-test('test, unpaid and stock-review orders cannot trigger dispatch', async () => {
+test('test and unpaid orders cannot trigger payment alerts', async () => {
   const f = fixture();
-  for (const modified of [{...order, payment: {...order.payment, mode: 'test'}}, {...order, payment: {...order.payment, status: 'pending'}}, {...order, payment: {...order.payment, reviewRequired: true}}, {...order, stock: {status: 'released'}}]) await notifyPaidOrder(modified, f);
+  for (const modified of [{...order, payment: {...order.payment, mode: 'test'}}, {...order, payment: {...order.payment, status: 'pending'}}]) await notifyPaidOrder(modified, f);
   assert.equal(f.sent.length, 0);
 });
 test('missing configuration is recorded and may be retried only before any send was attempted', async () => {
@@ -37,4 +37,11 @@ test('uncertain delivery is never resent automatically', async () => {
   await notifyPaidOrder(order, f); await notifyPaidOrder(order, f);
   assert.equal(calls, 1); assert.equal(f.saved().status, 'needs_review');
   assert.ok(paidOrderDetails(order).length <= 1024);
+});
+
+
+test('confirmed payments that need stock review alert the owner without authorizing dispatch',async()=>{
+ for(const modified of [{...order,payment:{...order.payment,reviewRequired:true}},{...order,stock:{status:'released'}},{...order,stock:{status:'committed',reviewRequired:true}}]){
+  const f=fixture();await notifyPaidOrder(modified,f);assert.equal(f.sent.length,1);assert.match(f.sent[0].details,/PAGAMENTO CONFIRMADO/);assert.match(f.sent[0].details,/Não iniciar expedição/);assert.doesNotMatch(f.sent[0].details,/Iniciar separação e expedição/);
+ }
 });

@@ -1,3 +1,4 @@
+import {productShareMarkup,mountProductSharing} from '../catalog/product-share.js?v=20261204';
 import './phone-input.js?v=20261204';
 import {mountGalleryEditor} from './gallery-editor.js';
 import {mountStoreSharing,storeShareUrl} from './store-sharing.js';
@@ -5,6 +6,7 @@ import { installProductImageFallbacks } from '../catalog/image-fallback.js';
 import { mountProfileEditor } from './profile-editor.js?v=20261104-2';
 import { mountStoreEditor } from './store-editor.js';
 installProductImageFallbacks();
+mountProductSharing();
 const $ = id => document.getElementById(id);
 const money = value => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -81,7 +83,7 @@ function renderPromotions(data) {
   const campaign=data.campaign;
   $('campaignHeading').textContent=campaign?.title || 'Ofertas exclusivas';
   $('portalCampaignDescription').textContent=campaign?.description || 'A loja está preparando novas campanhas para você divulgar.';
-  const card=(product,rank)=>{const image=safeImage(product.image);return `<article class="portal-product-card">${image ? `<img class="product-image" src="${esc(image)}" alt="${esc(product.name)}" loading="lazy">` : '<div class="product-image-placeholder">Imagem indisponível</div>'}<div>${rank ? `<span class="eyebrow">${rank}º · ${esc(product.quantity)} unidade(s)</span>` : '<span class="eyebrow">CAMPANHA EXCLUSIVA</span>'}<h3>${esc(product.name || product.sku)}</h3><p>${esc(product.description || '')}</p><a class="outline-button" href="/index.html?search=${encodeURIComponent(product.sku)}#colecao">Ver produto na loja ↗</a></div></article>`;};
+  const card=(product,rank)=>{const image=safeImage(product.image);return `<article class="portal-product-card">${image ? `<img class="product-image" src="${esc(image)}" alt="${esc(product.name)}" loading="lazy">` : '<div class="product-image-placeholder">Imagem indisponível</div>'}<div>${rank ? `<span class="eyebrow">${rank}º · ${esc(product.quantity)} unidade(s)</span>` : '<span class="eyebrow">CAMPANHA EXCLUSIVA</span>'}<h3>${esc(product.name || product.sku)}</h3><p>${esc(product.description || '')}</p><a class="outline-button" href="/index.html?search=${encodeURIComponent(product.sku)}#colecao">Ver produto na loja ↗</a>${productShareMarkup(p,{coupon:data.shareCoupon||'',compact:true})}</div></article>`;};
   $('portalCampaign').innerHTML=campaign?.products?.length ? campaign.products.slice(0,3).map(p=>card(p)).join('') : '<p class="field-help">Nenhuma campanha ativa no momento.</p>';
   $('portalBestSellers').innerHTML=data.bestSellers?.length ? data.bestSellers.map((p,i)=>card(p,i+1)).join('') : '<p class="field-help">Nenhum produto vendido em pedidos pagos neste período.</p>';
 }

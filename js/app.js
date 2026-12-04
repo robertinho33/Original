@@ -1,3 +1,4 @@
+import {productShareMarkup,mountProductSharing,productShareUrl} from './catalog/product-share.js?v=20261204';
 'use strict';
 
 import { subscribeCatalog } from './catalog/catalog-service.js?v=discovery-pages-1';
@@ -17,6 +18,7 @@ import { formatCurrency } from './utils/formatters.js';
 import { installProductImageFallbacks } from './catalog/image-fallback.js';
 
 installProductImageFallbacks();
+mountProductSharing();
 
 
 const partnerCode = (new URLSearchParams(location.search).get('cupom') || '').slice(0,60);
@@ -690,7 +692,7 @@ async function renderCatalog() {
                         </div>
 
                         <div class="product-info">
-                            <h3><a href="/produto/${escapeAttribute(encodeURIComponent(String(product.sku)))}">
+                            <h3><a href="${escapeAttribute(productShareUrl(String(product.sku),partnerCode))}">
                                 ${escapeHTML(
                                     product.name
                                 )}</a>
@@ -725,6 +727,7 @@ async function renderCatalog() {
                                     Adicionar <span aria-hidden="true">→</span>
                                 </button>
                             </div>
+                            ${productShareMarkup(product,{coupon:partnerCode,compact:true})}
                         </div>
                     </article>
                 `;

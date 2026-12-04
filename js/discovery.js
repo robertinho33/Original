@@ -1,3 +1,4 @@
+import {productShareMarkup,mountProductSharing} from './catalog/product-share.js?v=20261204';
 import {mountCareQuiz} from './care-quiz.js?v=20261029-3';
 import {mountPublicCommunity} from './influencers/public-community.js?v=20261104-2';
 import {mergeCareCart,cleanMatchReasons} from './care-selection.js';
@@ -6,6 +7,7 @@ import {createCareQueryController} from './care-query-controller.js';
 import {readConsent,CONSENT_KEY} from './analytics/analytics-policy.js';
 import { installProductImageFallbacks } from './catalog/image-fallback.js';
 installProductImageFallbacks();
+mountProductSharing();
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $('storePhoto')?.addEventListener('error',()=>{$('storePhoto').hidden=true;});
 const money=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -17,7 +19,7 @@ function updatePartnerLinks(){
 }
 updatePartnerLinks();
 const image=v=>{try{const u=new URL(v);return u.protocol==='https:'?u.href:'';}catch{return '';}};
-function cards(products){return products.map(p=>`<article class="portal-product-card">${image(p.image)?`<img class="product-image" src="${esc(image(p.image))}" alt="${esc(p.name)}" loading="lazy">`:'<div class="product-image-placeholder">Imagem indisponível</div>'}<div>${p.step?`<span class="eyebrow">${esc(p.complementary?'Complemento':steps[p.step]||'Produto')}</span>`:''}<h3>${esc(p.name)}</h3><p>${esc(p.reason||'')}</p>${p.kitComponents?.length?`<p><strong>Inclui</strong> ${p.kitComponents.map(esc).join(', ')}.</p>`:''}${cleanMatchReasons(p.matchReasons).length?`<div class="ritual-match"><p class="ritual-match-title">Por que esta opção?</p><ul>${cleanMatchReasons(p.matchReasons).map(reason=>`<li>${esc(reason)}</li>`).join('')}</ul></div>`:''}<strong>${money(p.price)}</strong><p><a class="quiet-link" href="/index.html?${new URLSearchParams({search:p.sku,...(currentCoupon?{cupom:currentCoupon}:{})})}#colecao">Conhecer este produto ↗</a></p></div></article>`).join('');}
+function cards(products){return products.map(p=>`<article class="portal-product-card">${image(p.image)?`<img class="product-image" src="${esc(image(p.image))}" alt="${esc(p.name)}" loading="lazy">`:'<div class="product-image-placeholder">Imagem indisponível</div>'}<div>${p.step?`<span class="eyebrow">${esc(p.complementary?'Complemento':steps[p.step]||'Produto')}</span>`:''}<h3>${esc(p.name)}</h3><p>${esc(p.reason||'')}</p>${p.kitComponents?.length?`<p><strong>Inclui</strong> ${p.kitComponents.map(esc).join(', ')}.</p>`:''}${cleanMatchReasons(p.matchReasons).length?`<div class="ritual-match"><p class="ritual-match-title">Por que esta opção?</p><ul>${cleanMatchReasons(p.matchReasons).map(reason=>`<li>${esc(reason)}</li>`).join('')}</ul></div>`:''}<strong>${money(p.price)}</strong><p><a class="quiet-link" href="/index.html?${new URLSearchParams({search:p.sku,...(currentCoupon?{cupom:currentCoupon}:{})})}#colecao">Conhecer este produto ↗</a></p>${productShareMarkup(p,{coupon:currentCoupon,compact:true})}</div></article>`).join('');}
 async function api(path,body){const res=await fetch('/api/discovery/'+path,{...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(60000)});const result=await res.json();if(!res.ok||!result.success)throw Error(result.error||'Não foi possível consultar agora.');return result.data;}
 const careForm=$('ritualForm');
 if(careForm){

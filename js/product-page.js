@@ -1,6 +1,8 @@
+import {productShareMarkup,mountProductSharing} from './catalog/product-share.js?v=20261204';
 import {mountProductPageAffection} from './catalog/product-page-affection.js';
 import {installProductImageFallbacks} from './catalog/image-fallback.js';
 installProductImageFallbacks();
+const sharing=document.getElementById('productSharing');if(sharing){sharing.innerHTML=productShareMarkup({sku:sharing.dataset.sku,name:sharing.dataset.name},{coupon:new URLSearchParams(location.search).get('cupom')||''});mountProductSharing();}
 const form=document.getElementById('productBuyForm');
 form?.addEventListener('submit',event=>{
   event.preventDefault();

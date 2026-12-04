@@ -143,6 +143,7 @@ function createRouter(deps = {}) {
       const campaignSnapshot = await getDb().collection('influencerPortalCampaigns').doc('current').get();
       const publicStore = await getDb().collection('influencerPublicStores').doc(identity.id).get();
       data.storeUrl = publicStore.exists && publicStore.data().enabled ? '/pages/vitrine-influenciador.html?loja=' + encodeURIComponent(identity.id) : '';
+      data.shareCoupon=publicStore.exists&&publicStore.data().enabled?String(publicStore.data().coupon||''):'';
       data.campaign = features.activeCampaign(campaignSnapshot.exists ? campaignSnapshot.data() : null);
       data.bestSellers = features.rankProducts(overview.attributedOrders.filter(row => row.influencerId === identity.id && !row.unlinked && row.paymentStatus === 'Pago' && (!range.from || orderDay(row.createdAt) >= range.from) && (!range.to || orderDay(row.createdAt) <= range.to)));
       res.json({ success: true, data: { profile: { name: identity.name, email: identity.email }, ...data, features:await require('./feature-access').getAccess(getDb(),identity.id) } });
