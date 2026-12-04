@@ -3,6 +3,7 @@ const test = require('node:test'), assert = require('node:assert/strict');
 const express = require('express');
 const credentials = require('./credentials');
 const { createRouter, createAccessHandler, projectDashboard } = require('./portal');
+const phoneInput = require('../../../js/influencers/phone-input');
 function database() {
   const records = new Map();
   const ref = key => ({ id: key.split('/').pop(), key,
@@ -203,4 +204,35 @@ test('influencer cookies and forged role headers cannot authorize administrator 
       assert.equal(response.status,401);assert.ok(!(await response.text()).includes('administrative'));
     }
   }finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
+});
+
+test('telefone aceita pontuação opcional, DDI 55 e DDD 55 sem inventar dígitos',()=>{
+ for(const [value,expected] of [['11987654321','11987654321'],['(11) 98765-4321','11987654321'],['11 98765-4321','11987654321'],['11 987654321','11987654321'],['+55 (11) 98765-4321','11987654321'],['11 3456-7890','1134567890'],['5534567890','5534567890'],['55987654321','55987654321'],['+55 (55) 98765-4321','55987654321']]){
+  assert.equal(phoneInput.valid(value),true,value);assert.equal(phoneInput.normalize(value),expected);assert.equal(credentials.phone(value),expected);
+ }
+ for(const value of ['', '119876543', '11198765432100','telefone11987654321'])assert.equal(phoneInput.valid(value),false,value);
+ assert.equal(phoneInput.normalize('11 98765432'),'1198765432');assert.notEqual(phoneInput.normalize('11 98765432'),'11998765432');
+ const input={value:'119876543',message:'',setCustomValidity(v){this.message=v;}};assert.equal(phoneInput.validate(input),false);assert.match(input.message,/DDD/);input.value='11 98765-4321';assert.equal(phoneInput.validate(input),true);assert.equal(input.message,'');
+});
+
+test('login e sessão reconhecem formatos digitados e cadastros legados sem relaxar senha ou identidade',async()=>{
+ const {db,records}=database(),secret=await credentials.passwordRecord('TestSecret12');
+ const formats=['11987654321','(11) 98765-4321','11 98765-4321','11 987654321','+55 (11) 98765-4321'];
+ for(let i=0;i<4;i++){
+  const id='phone'+i,email=id+'@example.test';records.set('influencerPortalEmails/'+credentials.hash(email),{influencerId:id});
+  records.set('influencers/'+id,{name:'Teste fictício',email,phone:formats[(i+1)%formats.length],active:true,portalEnabled:true});
+  records.set('influencerPortalAccess/'+id,{...secret,email,phone:formats[i],enabled:true,version:'v1'});
+ }
+ const app=express();app.use(express.json());app.use(createRouter({getDb:()=>db}));const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
+ const base='http://127.0.0.1:'+server.address().port;
+ async function call(path,body,cookie=''){return fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json',Origin:'https://fiosperfeitos.com.br',Cookie:cookie},body:JSON.stringify(body)});}
+ try{
+  for(let i=0;i<4;i++){
+   let cookie;
+   for(const phone of formats){const r=await call('/login',{email:'phone'+i+'@example.test',phone,password:'TestSecret12'});assert.equal(r.status,200,'Formato '+phone);cookie=r.headers.get('set-cookie').split(';')[0];}
+   assert.equal((await call('/session',{},cookie)).status,200,'Sessão de cadastro legado deve persistir.');
+  }
+  for(const data of [{phone:'11987654320',password:'TestSecret12'},{phone:'11987654321',password:'WrongSecret12'},{phone:'119876543',password:'TestSecret12'}])assert.equal((await call('/login',{email:'phone0@example.test',...data})).status,401);
+  records.get('influencers/phone0').phone='11999999999';assert.equal((await call('/login',{email:'phone0@example.test',phone:'11987654321',password:'TestSecret12'})).status,401);
+ }finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
 });

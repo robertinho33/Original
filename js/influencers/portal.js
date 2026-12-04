@@ -1,3 +1,4 @@
+import './phone-input.js?v=20261204';
 import {mountGalleryEditor} from './gallery-editor.js';
 import {mountStoreSharing,storeShareUrl} from './store-sharing.js';
 import { installProductImageFallbacks } from '../catalog/image-fallback.js';
@@ -63,10 +64,10 @@ const now = new Date();
 const localDate = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 $('portalFrom').value = localDate(new Date(now.getFullYear(),now.getMonth(),1)); $('portalTo').value = localDate(now);
 $('influencerLoginForm').addEventListener('submit',async event=>{
-  event.preventDefault(); const button=event.currentTarget.querySelector('button[type="submit"]'); button.disabled=true;
+  event.preventDefault();if(!globalThis.FPPortalPhone.validate($('portalPhone'))){$('portalPhone').reportValidity();return;} const button=event.currentTarget.querySelector('button[type="submit"]'); button.disabled=true;
   $('portalLoginMessage').textContent='Conferindo seu acesso…';
   try {
-    await request('login',{email:$('portalEmail').value.trim(),phone:$('portalPhone').value,password:$('portalPassword').value});
+    await request('login',{email:$('portalEmail').value.trim(),phone:globalThis.FPPortalPhone.normalize($('portalPhone').value),password:$('portalPassword').value});
     $('portalPassword').value=''; await refresh();
   } catch(error) { $('portalLoginMessage').textContent=error.message || 'Não foi possível entrar. Confira seus dados ou solicite a liberação à loja.'; }
   finally { button.disabled=false; }

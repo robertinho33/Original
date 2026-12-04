@@ -29,7 +29,7 @@ async function identity(db, req) {
   const access = accessDoc.data(), influencer = influencerDoc.data();
   if (access.mustChangePassword && (!Number.isSafeInteger(access.temporaryExpiresAt) || access.temporaryExpiresAt<=Date.now())) return null;
   if (!access.enabled || access.version !== saved.version || influencer.active === false || influencer.portalEnabled !== true ||
-    email(influencer.email) !== access.email || phone(influencer.phone) !== access.phone) return null;
+    email(influencer.email) !== access.email || phone(influencer.phone) !== phone(access.phone)) return null;
   return { id, name: String(influencer.name || ''), email: access.email, mustChangePassword:access.mustChangePassword===true };
 }
 async function provision(db, id, input, actor) {

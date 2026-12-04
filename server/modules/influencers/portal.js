@@ -58,7 +58,9 @@ function createRouter(deps = {}) {
     try {
       const origin = req.get('origin');
       if (origin && !['https://www.fiosperfeitos.com.br', 'https://fiosperfeitos.com.br', 'http://localhost:3000', 'http://127.0.0.1:3000'].includes(origin)) return res.sendStatus(403);
-      const db = getDb(), email = credentials.email(req.body?.email), phone = normalizePhone(req.body?.phone);
+      const email = credentials.email(req.body?.email), phone = normalizePhone(req.body?.phone);
+      if(!/^\d{10,11}$/.test(phone))return res.status(401).json({success:false,error:'Acesso não autorizado. Confira seus dados ou solicite a liberação à loja.'});
+      const db = getDb();
       const key = credentials.hash((req.ip || '') + ':' + email), now = Date.now();
       if (loginAttempts.size > 5000) for (const [id, value] of loginAttempts) if (value.until < now) loginAttempts.delete(id);
       const entry = loginAttempts.get(key);
@@ -71,7 +73,7 @@ function createRouter(deps = {}) {
       const correct = await credentials.passwordMatches(req.body?.password, access);
       const personDoc = id ? await db.collection('influencers').doc(id).get() : null;
       const person = personDoc?.exists ? personDoc.data() : null;
-      if (!correct || (access?.mustChangePassword && (!Number.isSafeInteger(access.temporaryExpiresAt)||access.temporaryExpiresAt<=now)) || !access?.enabled || access.email !== email || access.phone !== phone || !person || person.active === false || person.portalEnabled !== true || credentials.email(person.email) !== email || normalizePhone(person.phone) !== phone) return res.status(401).json({ success: false, error: 'Acesso não autorizado. Confira seus dados ou solicite a liberação à loja.' });
+      if (!correct || (access?.mustChangePassword && (!Number.isSafeInteger(access.temporaryExpiresAt)||access.temporaryExpiresAt<=now)) || !access?.enabled || access.email !== email || normalizePhone(access.phone) !== phone || !person || person.active === false || person.portalEnabled !== true || credentials.email(person.email) !== email || normalizePhone(person.phone) !== phone) return res.status(401).json({ success: false, error: 'Acesso não autorizado. Confira seus dados ou solicite a liberação à loja.' });
       const token = credentials.randomBytes(32).toString('hex');
       await db.collection('influencerPortalSessions').doc(credentials.hash(token)).set({ influencerId: id, version: access.version, expiresAt: now + 8 * 3600000 });
       res.cookie(credentials.cookieName, token, { ...credentials.cookieOptions, maxAge: 8 * 3600000 });
