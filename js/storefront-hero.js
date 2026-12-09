@@ -85,7 +85,13 @@ async function loadCampaignHero() {
         if (button) {
             if (campaign.buttonLabel) button.firstChild.textContent = campaign.buttonLabel;
             const buttonUrl = safeCampaignUrl(campaign.buttonUrl);
-            if (campaign.buttonUrl && buttonUrl) button.href = buttonUrl;
+            if (campaign.buttonUrl && buttonUrl) {
+                const target = new URL(buttonUrl, location.href);
+                const pointsToHomeCatalog = target.origin === location.origin
+                    && (target.pathname === '/' || target.pathname === '/index.html')
+                    && target.hash === '#colecao';
+                if (!pointsToHomeCatalog) button.href = buttonUrl;
+            }
         }
 
         const image = document.getElementById('heroCampaignImage');
