@@ -1,16 +1,40 @@
-const narrowScreen = matchMedia('(max-width: 650px)');
-const catalog = document.getElementById('colecao');
-const influencerDirectory = document.querySelector('.influencer-directory');
-const desktopNextSection = catalog.nextElementSibling;
+const navigation = document.querySelector('.mobile-shop-nav');
+const count = document.getElementById('cartCount');
+const mobileCount = navigation.querySelector('[data-shop-cart-count]');
 
-function placeCatalog() {
-    const nextSection = narrowScreen.matches ? influencerDirectory : desktopNextSection;
-    if (catalog.nextElementSibling === nextSection) return;
-
-    const focused = catalog.contains(document.activeElement) ? document.activeElement : null;
-    nextSection.before(catalog);
-    focused?.focus({ preventScroll: true });
+function syncCartCount() {
+    const quantity = Number(count.textContent);
+    mobileCount.textContent = quantity > 0 ? ` (${quantity})` : '';
 }
 
-placeCatalog();
-narrowScreen.addEventListener('change', placeCatalog);
+navigation.addEventListener('click', (event) => {
+    const action = event.target.closest('[data-shop-action]');
+    if (!action) return;
+
+    const control = document.getElementById(action.dataset.shopAction);
+    if (control instanceof HTMLInputElement) {
+        control.focus();
+        control.scrollIntoView({ block: 'nearest' });
+    } else {
+        control.click();
+    }
+});
+
+new MutationObserver(syncCartCount).observe(count, {
+    childList: true,
+    characterData: true,
+    subtree: true
+});
+syncCartCount();
+
+const mobileLayout = matchMedia('(max-width: 700px)');
+const headerActions = document.querySelectorAll('.store-header-actions button');
+
+function syncHeaderTabStops() {
+    headerActions.forEach((button) => {
+        button.tabIndex = mobileLayout.matches ? -1 : 0;
+    });
+}
+
+mobileLayout.addEventListener('change', syncHeaderTabStops);
+syncHeaderTabStops();
