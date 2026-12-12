@@ -57,6 +57,7 @@
   <link rel="stylesheet" href="/css/flash-offer.css">
   <link rel="stylesheet" href="/css/mobile-storefront.css?v=vitrine-2">
   <script type="module" src="/js/store/mobile-storefront.js?v=vitrine-2"></script>
+  <link rel="stylesheet" href="/css/home-campaigns.css?v=1">
 </head>
 
 <body class="shop-refresh">
@@ -119,6 +120,8 @@
     </section>
 
 
+<section class="home-campaigns" aria-label="Oportunidades e presentes" aria-roledescription="carrossel">
+<div class="campaign-track"><article class="campaign-slide" role="group" aria-roledescription="slide" aria-label="1 de 4"><div class="campaign-copy"><p class="eyebrow">Quero começar</p><h2>Seja um Influencer</h2><h3>Faça muito dinheiro</h3><p>Apresente seu perfil e seu interesse em divulgar produtos para seus seguidores. Cadastro sujeito à análise. Ganhos variam conforme as vendas e as regras da parceria.</p><a class="campaign-cta" href="/pages/candidatura-influenciador.html">Enviar minha candidatura</a><small>Imagem ilustrativa.</small></div><img src="/assets/campaigns/influencer.jpg" alt="Criadora gravando conteúdo de beleza" width="1000" height="720" fetchpriority="high"></article><article class="campaign-slide" role="group" aria-roledescription="slide" aria-label="2 de 4" hidden><div class="campaign-copy"><p class="eyebrow">Já tenho acesso</p><h2>Portal do Influencer</h2><h3>Transforme sua audiência em dinheiro</h3><p>Entre com seu acesso liberado pela loja para acompanhar vendas, comissões e sua vitrine.</p><a class="campaign-cta" href="/pages/influenciadores.html">Entrar no meu portal</a><small>Imagem ilustrativa.</small></div><img src="/assets/campaigns/portal.jpg" alt="Criadora de conteúdo com celular" width="1000" height="720" loading="lazy"></article><article class="campaign-slide" role="group" aria-roledescription="slide" aria-label="3 de 4" hidden><div class="campaign-copy"><p class="eyebrow">Sou profissional</p><h2>Salões e perfumarias</h2><h3>Produtos com preços de fábrica</h3><p>Solicite uma parceria para seu estabelecimento ou entre com seu acesso de parceiro aprovado. Condições profissionais disponíveis após aprovação.</p><a class="campaign-cta" href="/pages/parceiros.html">Acessar parcerias profissionais</a><small>Imagem ilustrativa.</small></div><img src="/assets/campaigns/salon.jpg" alt="Interior de um salão de beleza" width="1000" height="720" loading="lazy"></article><article class="campaign-slide" role="group" aria-roledescription="slide" aria-label="4 de 4" hidden><div class="campaign-copy"><p class="eyebrow">Um carinho a mais</p><h2>Compre e ganhe um mimo</h2><h3>Seu cuidado vem com um presente</h3><p>Além dos descontos de cupons válidos, você ganha um mimo da loja. Aproveite essa chance.</p><a class="campaign-cta" href="#colecao">Escolher meus kits</a><small>Um mimo por pedido pago, enquanto durarem os estoques. Modelo surpresa, sem escolha. Cupons seguem suas próprias regras. Imagem ilustrativa.</small></div><img src="/assets/campaigns/gift.jpg" alt="Caixa de presente com laço" width="1000" height="720" loading="lazy"></article></div><div class="campaign-controls"><button type="button" data-campaign-prev aria-label="Propaganda anterior">Anterior</button><div class="campaign-dots" role="group" aria-label="Escolher propaganda"><button type="button" data-campaign-index="0" aria-label="Ver propaganda 1" aria-pressed="true"></button><button type="button" data-campaign-index="1" aria-label="Ver propaganda 2" aria-pressed="false"></button><button type="button" data-campaign-index="2" aria-label="Ver propaganda 3" aria-pressed="false"></button><button type="button" data-campaign-index="3" aria-label="Ver propaganda 4" aria-pressed="false"></button></div><button type="button" data-campaign-next aria-label="Próxima propaganda">Próxima</button><span class="campaign-position" aria-live="polite">1 de 4</span></div></section>
     <section class="shop-categories" aria-labelledby="shopCategoriesTitle">
       <h2 id="shopCategoriesTitle">Compre por categoria</h2>
       <nav class="visitor-categories" aria-label="Escolher tipo de produto">
@@ -172,7 +175,7 @@
       <div id="influencerDirectory" class="influencer-directory-strip" tabindex="0" role="region" aria-label="Vitrines dos influenciadores"></div>
     </section>
     <section class="store-brands" id="marcas"><div class="store-section-heading"><div><p class="eyebrow">SUAS MARCAS, SEU ESTILO</p><h2>Marcas para o cuidado do seu jeito.</h2></div><a href="#colecao">Explorar catálogo ↗</a></div><div id="catalogBrandButtons" class="catalog-brand-buttons" role="group" aria-label="Filtrar por marca"></div></section>
-    <section class="store-highlights" aria-labelledby="storeHighlightsTitle"><div class="store-section-heading"><div><p class="eyebrow">UM NOVO FAVORITO TE ESPERA</p><h2 id="storeHighlightsTitle">Kits em destaque</h2></div><a href="#colecao">Ver todos ↗</a></div><div id="storeHighlights" class="store-highlight-grid" aria-busy="true"></div></section>
+
 
     <details class="shop-more"><summary>Sobre a loja e ajuda para comprar</summary>
     <section id="sobre" class="store-about">
@@ -284,7 +287,7 @@
 
   <script
     type="module"
-    src="js/app.js?v=product-sharing-1"
+    src="js/app.js?v=home-kits-1"
   ></script>
   <script type="module" src="js/storefront-hero.js?v=meus-cuidados-1"></script>
   <script type="module" src="js/storefront-experience.js?v=discovery-pages-1"></script>
@@ -416,6 +419,6 @@
 <dialog id="shoppingWishlist" class="shopping-wishlist" aria-labelledby="shoppingWishlistTitle"><header><div><p>GUARDADOS COM CARINHO</p><h2 id="shoppingWishlistTitle">Meus desejos</h2></div><button type="button" data-close-wishes aria-label="Fechar meus desejos">×</button></header><p class="shopping-memory-note">Seus cuidados ficam guardados neste navegador. Não gera compra nem mensagens. Em aparelhos compartilhados, retire o que não quiser manter.</p><div class="shopping-tabs" role="group" aria-label="Sua seleção"><button type="button" data-shopping-tab="want" aria-pressed="true">Quero</button><button type="button" data-shopping-tab="like" aria-pressed="false">Curtidos</button></div><div id="shoppingWishlistItems"></div><p data-shopping-message role="status"></p></dialog><div id="shoppingToast" class="shopping-toast" role="status" aria-live="polite" hidden><span data-shopping-toast-text></span><button type="button">Ver meus desejos</button></div>
 <script src="js/utils/form-masks.js"></script>
 <script type="module" src="/js/analytics/store-analytics.js?v=20261104-meta"></script>
-<script type="module" src="/js/orders/pending-purchase.js?v=20261104"></script><script type="module" src="/js/influencers/public-directory.js?v=flash-1"></script></body>
+<script type="module" src="/js/orders/pending-purchase.js?v=20261104"></script><script type="module" src="/js/influencers/public-directory.js?v=flash-1"></script><script type="module" src="/js/store/home-campaigns.js?v=1"></script></body>
 
 </html>

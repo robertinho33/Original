@@ -23,7 +23,7 @@ mountProductSharing();
 
 const partnerCode = (new URLSearchParams(location.search).get('cupom') || '').slice(0,60);
 if (partnerCode) for (const link of document.querySelectorAll('a[href="/pages/monte-seu-ritual.html"]')) link.href='/pages/monte-seu-ritual.html?cupom='+encodeURIComponent(partnerCode);
-const CATALOG_PAGE_SIZE = 24;
+const CATALOG_PAGE_SIZE = 8;
 
 import { flashUrl, offerPricing, priceMarkup } from './marketing/flash-display.js';
 
@@ -58,7 +58,7 @@ let catalogSources = [];
 
 let catalogPage = 1;
 let catalogCategory = 'todos';
-let kitsOnly = false;
+let kitsOnly = !new URLSearchParams(location.search).get('search');
 let catalogSourceId = 'todos';
 let catalogSearch = new URLSearchParams(location.search).get('search') || '';
 
@@ -367,6 +367,7 @@ function renderFilters() {
 
     filtersEl.innerHTML = `
         <div class="catalog-filter-group">
+            <button type="button" data-category="kits">Kits</button>
             <button
                 type="button"
                 class="active"
@@ -413,17 +414,14 @@ function renderFilters() {
         .forEach(button => {
             button.classList.toggle(
                 'active',
-                button.dataset.category ===
-                    catalogCategory
+                (kitsOnly ? button.dataset.category === 'kits' : button.dataset.category === catalogCategory)
             );
 
             button.addEventListener(
                 'click',
                 () => {
-                    kitsOnly = false;
-                    catalogCategory =
-                        button.dataset.category ||
-                        'todos';
+                    kitsOnly = button.dataset.category === 'kits';
+                    catalogCategory = kitsOnly ? 'todos' : (button.dataset.category || 'todos');
 
                     catalogPage = 1;
 
@@ -551,6 +549,15 @@ function renderPagination(totalPages) {
 }
 
 async function renderCatalog() {
+    document.querySelectorAll('[data-store-query]').forEach(button => {
+        const selected = button.dataset.storeQuery === 'kit' ? kitsOnly : !kitsOnly && catalogSearch === button.dataset.storeQuery;
+        button.setAttribute('aria-pressed', String(selected));
+    });
+    filtersEl?.querySelectorAll('[data-category]').forEach(button => {
+        const selected = kitsOnly ? button.dataset.category === 'kits' : button.dataset.category === catalogCategory;
+        button.classList.toggle('active', selected);
+        button.setAttribute('aria-pressed', String(selected));
+    });
     if (!productsEl) {
         return;
     }
