@@ -70,7 +70,7 @@ function createRouter(deps={}){
     config.image=require('./profile-photo').profilePhoto(id,config.image);
     if(!coupon)return res.status(404).json({success:false,error:'Esta vitrine está temporariamente indisponível.'});
     const projected=projectStore(config,catalog,coupon);
-    const productQr=await require('./product-qr').createProductQr(projected.products[0],coupon);
+    const productQr=await require('./product-qr').createProductQr(projected.products[0],coupon,{name:projected.name,image:projected.image});
     res.json({success:true,data:{...projected,productQr,features:await require('./feature-access').getAccess(db(),id)}});
   }catch{res.status(503).json({success:false,error:'Não foi possível carregar esta vitrine.'});}});
   router.post('/ritual',async(req,res)=>{try{

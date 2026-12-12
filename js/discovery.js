@@ -1,4 +1,4 @@
-import {renderProductQr} from './influencers/product-qr.js?v=1';
+import {renderProductQr} from './influencers/product-qr.js?v=2';
 import {productShareMarkup,mountProductSharing} from './catalog/product-share.js?v=20261204';
 import {mountCareQuiz} from './care-quiz.js?v=20261029-3';
 import {mountPublicCommunity} from './influencers/public-community.js?v=20261104-2';

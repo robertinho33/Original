@@ -1,7 +1,7 @@
 import {productShareMarkup,mountProductSharing} from '../catalog/product-share.js?v=20261204';
 import './phone-input.js?v=20261204';
 import {mountGalleryEditor} from './gallery-editor.js';
-import {mountStoreSharing,storeShareUrl} from './store-sharing.js?v=product-qr-1';
+import {mountStoreSharing,storeShareUrl} from './store-sharing.js?v=product-qr-2';
 import { installProductImageFallbacks } from '../catalog/image-fallback.js';
 import { mountProfileEditor } from './profile-editor.js?v=20261104-2';
 import { mountStoreEditor } from './store-editor.js';

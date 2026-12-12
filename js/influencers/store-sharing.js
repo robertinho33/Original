@@ -1,4 +1,4 @@
-import {renderProductQr} from './product-qr.js?v=1';
+import {renderProductQr} from './product-qr.js?v=2';
 const origin='https://www.fiosperfeitos.com.br';
 export function storeShareUrl(value){
  try{const url=new URL(value,origin);if(url.origin!==origin||url.pathname!=='/pages/vitrine-influenciador.html'||!url.searchParams.get('loja'))return '';return origin+url.pathname+'?'+new URLSearchParams({loja:url.searchParams.get('loja')});}catch{return '';}
