@@ -39,7 +39,7 @@ test('public HTTP stores protect private data; questionnaire requires kits from 
   const app=express();app.use(express.json());app.use(createRouter({getDb:()=>db,getCatalog:async()=>servedCatalog}));
   const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));const base='http://127.0.0.1:'+server.address().port;
   try{
-    let response=await fetch(base+'/stores/demo'),data=await response.json();assert.equal(response.status,200);assert.equal(data.data.name,'Nome público');assert.ok(!JSON.stringify(data).includes('PRIVATE'));assert.ok(!JSON.stringify(data).includes('SECRET'));
+    let response=await fetch(base+'/stores/demo'),data=await response.json();assert.equal(response.status,200);assert.equal(data.data.name,'Nome público');assert.equal(data.data.productQr.url,'https://www.fiosperfeitos.com.br/produto/SH?cupom=PARCEIRO');assert.match(data.data.productQr.png,/^data:image\/png;base64,/);assert.ok(!JSON.stringify(data).includes('PRIVATE'));assert.ok(!JSON.stringify(data).includes('SECRET'));
     records['influencers/demo'].active=false;assert.equal((await fetch(base+'/stores/demo')).status,404);records['influencers/demo'].active=true;
     records['influencerPublicStores/demo'].enabled=false;assert.equal((await fetch(base+'/stores/demo')).status,404);
     response=await fetch(base+'/ritual',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...input,budget:120})});data=await response.json();assert.deepEqual(data.data.products,[]);assert.match(data.data.message,/kit/);
@@ -106,4 +106,13 @@ test('home directory exposes only active published stores with valid coupons and
  const directory=require('./public-directory').createDirectory({getDb:()=>({collection}),getCatalog:async()=>catalog});
  const rows=await directory();assert.equal(rows.length,1);assert.equal(rows[0].name,'Ana');assert.equal(rows[0].canFollow,true);assert.match(rows[0].url,/loja=one$/);
  assert.deepEqual(Object.keys(rows[0]).sort(),['canFollow','image','name','url']);assert.ok(!JSON.stringify(rows).includes('PRIVATE'));assert.ok(!JSON.stringify(rows).includes('SECRET'));
+});
+
+test('product QR preserves SKU and coupon without arbitrary redirects',async()=>{
+ const {createProductQr}=require('./product-qr');
+ const qr=await createProductQr({sku:'SKU /01',name:'Produto'},'PARCEIRO10');
+ assert.equal(qr.url,'https://www.fiosperfeitos.com.br/produto/SKU%20%2F01?cupom=PARCEIRO10');
+ assert.match(qr.png,/^data:image\/png;base64,/);
+ assert.equal(await createProductQr(null,'PARCEIRO10'),null);
+ assert.equal(await createProductQr({sku:'SKU'},'bad&redirect=x'),null);
 });

@@ -69,7 +69,9 @@ function createRouter(deps={}){
     const config=normalizeStore(store.data()),coupon=await validCoupon(db(),config.coupon,id);
     config.image=require('./profile-photo').profilePhoto(id,config.image);
     if(!coupon)return res.status(404).json({success:false,error:'Esta vitrine está temporariamente indisponível.'});
-    res.json({success:true,data:{...projectStore(config,catalog,coupon),features:await require('./feature-access').getAccess(db(),id)}});
+    const projected=projectStore(config,catalog,coupon);
+    const productQr=await require('./product-qr').createProductQr(projected.products[0],coupon);
+    res.json({success:true,data:{...projected,productQr,features:await require('./feature-access').getAccess(db(),id)}});
   }catch{res.status(503).json({success:false,error:'Não foi possível carregar esta vitrine.'});}});
   router.post('/ritual',async(req,res)=>{try{
     const [snapshot,catalog]=await Promise.all([db().collection('storeRitualRules').doc('current').get(),getCatalog()]);

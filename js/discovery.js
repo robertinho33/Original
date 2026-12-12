@@ -1,3 +1,4 @@
+import {renderProductQr} from './influencers/product-qr.js?v=1';
 import {productShareMarkup,mountProductSharing} from './catalog/product-share.js?v=20261204';
 import {mountCareQuiz} from './care-quiz.js?v=20261029-3';
 import {mountPublicCommunity} from './influencers/public-community.js?v=20261104-2';
@@ -110,6 +111,7 @@ if($('publicStore')){
     });
     $('storeRitual').href='/pages/monte-seu-ritual.html?cupom='+encodeURIComponent(data.coupon);
     $('discoveryProducts').innerHTML=cards(data.products);$('discoveryMessage').textContent=data.products.length?'Entre, fique à vontade e descubra seus novos favoritos.':'Nenhum produto desta seleção está disponível no momento.';
+    renderProductQr($('storeProductQr'),data.productQr);
     $('publicStore').hidden=false;
     if(data.features?.followers||data.features?.gallery)void mountPublicCommunity($('storeCommunity'),{owner:id,name:data.name,coupon:data.coupon,features:data.features});
   }catch(error){$('discoveryMessage').textContent=error.message;}})();
