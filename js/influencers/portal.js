@@ -1,3 +1,4 @@
+import {organizePortal} from './workspace.js?v=1';
 import {productShareMarkup,mountProductSharing} from '../catalog/product-share.js?v=20261204';
 import './phone-input.js?v=20261204';
 import {mountGalleryEditor} from './gallery-editor.js';
@@ -39,7 +40,7 @@ async function request(path, body = {}) {
   if (!response.ok || !result.success) { const error = new Error(result.error || 'Não foi possível consultar o portal.'); error.status=response.status; throw error; }
   return result.data;
 }
-function showLogin() { $('portalStoreAddress').value='';$('portalStoreAddressWrap').hidden=true; galleryEditor.reset();$('portalGalleryEditor').hidden=true; storeSharing.reset(); $('portalCampaign').replaceChildren();$('portalBestSellers').replaceChildren();$('portalStoreLink').hidden=true;$('portalStoreLink').removeAttribute('href'); $('portalFirstAccess').hidden=true;$('portalFirstPasswordForm').reset();profileEditor.reset(); $('portalPasswordForm').reset(); $('portalPasswordMessage').textContent=''; storeEditor.reset(); $('portalDashboard').hidden=true; $('portalLogin').hidden=false; $('portalSalesBody').replaceChildren(); $('portalMetrics').replaceChildren(); }
+function showLogin() { workspace?.reset(); $('portalStoreAddress').value='';$('portalStoreAddressWrap').hidden=true; galleryEditor.reset();$('portalGalleryEditor').hidden=true; storeSharing.reset(); $('portalCampaign').replaceChildren();$('portalBestSellers').replaceChildren();$('portalStoreLink').hidden=true;$('portalStoreLink').removeAttribute('href'); $('portalFirstAccess').hidden=true;$('portalFirstPasswordForm').reset();profileEditor.reset(); $('portalPasswordForm').reset(); $('portalPasswordMessage').textContent=''; storeEditor.reset(); $('portalDashboard').hidden=true; $('portalLogin').hidden=false; $('portalSalesBody').replaceChildren(); $('portalMetrics').replaceChildren(); }
 let galleryEditor={reset(){}};let galleryFeatureKey='';
 function syncCommunityFeatures(features){
  const container=$('portalGalleryEditor'),enabled=features.followers||features.gallery,key=JSON.stringify([features.followers===true,features.gallery===true]);
@@ -76,6 +77,7 @@ $('influencerLoginForm').addEventListener('submit',async event=>{
 });
 $('portalPeriod').addEventListener('submit',event=>{event.preventDefault();void refresh();});
 $('portalLogout').addEventListener('click',async()=>{try{await request('logout');showLogin();$('portalLoginMessage').textContent='Você saiu do portal.';}catch(error){$('portalDashboardMessage').textContent=error.message;}});
+const workspace=organizePortal();
 void refresh(true);
 
 function safeImage(value) { try { const url=new URL(value,location.origin);return url.protocol==='https:' || (url.origin===location.origin && url.pathname.startsWith('/assets/')) ? url.href : ''; } catch { return ''; } }
@@ -103,7 +105,7 @@ $('portalChangePassword').addEventListener('click',()=>{
 });
 $('portalPasswordPanel').addEventListener('toggle',()=>{$('portalChangePassword').setAttribute('aria-expanded',String($('portalPasswordPanel').open));});
 
-function openPasswordPanel(){const panel=$('portalPasswordPanel');panel.open=true;panel.scrollIntoView({block:'start'});panel.querySelector('input').focus({preventScroll:true});}
+function openPasswordPanel(){document.querySelector('[aria-controls="partner-profile"]')?.click();const panel=$('portalPasswordPanel');panel.open=true;panel.scrollIntoView({block:'start'});panel.querySelector('input').focus({preventScroll:true});}
 $('portalLoginChangePassword').addEventListener('click',()=>{passwordChangeRequested=true;$('portalLoginMessage').textContent='Entre com seu e-mail, telefone e senha atual. Após o acesso, abriremos a troca de senha. Se esqueceu a senha, solicite a recuperação pelo atendimento abaixo.';$('portalEmail').focus();});
 
 $('portalFirstPasswordForm').addEventListener('submit',async event=>{

@@ -11,7 +11,7 @@ function createRouter(deps = {}) {
   const buildOrder = deps.buildOrder || (payload => require('../orders/complete-order-builder').buildCompleteOrder(payload));
   const stock = deps.stock || require('../inventory/stock-reservations');
   const commitStock = deps.commitStock || require('../inventory/payment-stock').commitPaidStock;
-  const notify = deps.notify || (order => require('../communication/paid-order-notification').notifyPaidOrder(order));
+  const notify = deps.notify || (order => require('../communication/paid-order-email').notifyConfirmedSale(order));
   const invalidate = deps.invalidate || (() => require('../catalog/catalog-storefront-service').invalidate());
   const request = deps.request || provider.request;
   const configFor = deps.configuration || provider.configuration;

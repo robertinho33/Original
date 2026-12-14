@@ -11,8 +11,9 @@ const root = path.resolve(__dirname,'../../..');
 
 test('visitor navigation connects care, shopping, partnerships, orders and the influencer portal',async t=>{
  const app=express();registerPublicIdentityPages(app,{root});const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));t.after(()=>{server.closeAllConnections();server.close();});const base='http://127.0.0.1:'+server.address().port;
- const pages=['/index.html','/pages/monte-seu-ritual.html','/pages/rastrear-pedido.html','/pages/parcerias.html','/pages/candidatura-influenciador.html','/pages/influenciadores.html','/pages/parceiros.html','/pages/atendimento.html'];
+ const pages=['/pages/monte-seu-ritual.html','/pages/rastrear-pedido.html','/pages/parcerias.html','/pages/parceiros.html','/pages/atendimento.html'];
  for(const page of pages){const response=await fetch(base+page);assert.equal(response.status,200);const html=await response.text(),nav=html.match(/<nav class="visitor-nav"[^>]*>[\s\S]*?<\/nav>/)?.[0];assert.ok(nav,page);if(page!='/pages/atendimento.html')assert.match(nav,/aria-current=/);for(const href of ['/index.html#colecao','/pages/monte-seu-ritual.html','/pages/rastrear-pedido.html','/pages/parcerias.html','/pages/influenciadores.html']){assert.ok(nav.includes('href="'+href+'"'),page+' / '+href);assert.ok(isPublicFile(new URL(href,base).pathname));assert.equal((await fetch(new URL(href,base))).status,200);}}
+ for(const page of ['/pages/candidatura-influenciador.html','/pages/influenciadores.html']){const html=await(await fetch(base+page)).text();assert.doesNotMatch(html,/<nav class="visitor-nav"/);assert.match(html,/Voltar à loja/);}
  const hub=await(await fetch(base+'/pages/parcerias.html')).text();for(const href of ['/pages/candidatura-influenciador.html','/pages/influenciadores.html','/pages/parceiros.html'])assert.ok(hub.includes('href="'+href+'"'));assert.match(hub,/Cadastro sujeito à análise/);assert.match(hub,/store-identity/);
 });
 
@@ -27,7 +28,7 @@ test('domain opens index store with influencer CTA and preserved catalog', async
   const legacy=await fetch(base+'/pages/boas-vindas.html',{redirect:'manual'});assert.equal(legacy.status,302);assert.equal(legacy.headers.get('location'),'/index.html');
   assert.equal(home,await(await fetch(base+'/pages/boas-vindas.html')).text());
   assert.doesNotMatch(home,/Bem-vindo\.|Entrar na loja/);
-  assert.match(home,/href="\/pages\/candidatura-influenciador.html">Seja um Influencer/);
+  assert.match(home,/href="\/pages\/candidatura-influenciador.html">Enviar minha candidatura/);
   assert.match(home,/id="colecao"/);assert.match(home,/id="openCart"/);
   assert.doesNotMatch(home,/ESCOLHAS PARA A SUA ROTINA|class="hero-secondary"/);
 });
