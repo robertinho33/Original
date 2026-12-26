@@ -34,7 +34,16 @@ test('checkout recusa preço adulterado, serviço indisponível e CEP inválido'
 });
 test('sem configuração, peso ou resposta confiável, não inventa frete',async()=>{
   await assert.rejects(quoteShipping(input,dependencies({env:{}})),e=>e.status===503);
-  await assert.rejects(quoteShipping(input,dependencies({lookup:async()=>({weight:'500ml'})})),e=>e.status===503);
+  await assert.rejects(quoteShipping(input,dependencies({lookup:async()=>({weight:'500ml'})})),e=>e.code==='SHIPPING_PRODUCT_DATA_MISSING');
   await assert.rejects(quoteShipping(input,dependencies({fetch:async()=>{throw new Error('secret-provider-payload');}})),e=>!e.message.includes('secret'));
-  await assert.rejects(quoteShipping({...input,items:[{sku:'TEST',quantity:5}]},dependencies()),e=>e.code==='PACKAGE_CAPACITY');
+  await assert.rejects(quoteShipping(input,dependencies({lookup:async()=>({shippingWeightGrams:2000})})),e=>e.code==='PACKAGE_CAPACITY');
+});
+
+test('Correios split large orders into boxes and sum each available service',async()=>{
+  const result=await quoteShipping({...input,items:[{sku:'TEST',quantity:5}]},dependencies({fetch:async url=>{
+    const parsed=new URL(url), code=parsed.pathname.split('/').pop();
+    if(parsed.pathname.startsWith('/preco')) return {ok:true,json:async()=>({coProduto:code,pcFinal:'25,90'})};
+    return {ok:true,json:async()=>({coProduto:code,prazoEntrega:3,entregaDomiciliar:'S'})};
+  }}));
+  assert.equal(result.options[0].packageCount,2);assert.equal(result.options[0].cost,51.8);
 });

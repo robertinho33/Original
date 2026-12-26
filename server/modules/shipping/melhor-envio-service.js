@@ -1,6 +1,7 @@
 'use strict';
 const {AppError}=require('../../core/app-error');
 const {normalizeItems,priceNumber}=require('./correios-service');
+const {planPackages,combineOptions}=require('./package-planner');
 const services={'1':'PAC','2':'SEDEX'};
 const {logger}=require('../../infrastructure/logger');
 function diagnose(dependencies,details) {
@@ -36,29 +37,23 @@ async function quoteShipping({cep,items},dependencies={}) {
     const destination=String(cep || '').replace(/\D/g,'');
     if(!/^\d{8}$/.test(destination)) throw new AppError('Informe um CEP válido para entrega.');
     const normalized=normalizeItems(items), config=configuration(dependencies.env || process.env);
-    if(normalized.reduce((sum,item)=>sum+item.quantity,0)>config.maxItems) throw new AppError('Esta sacola precisa de uma cotação de embalagem com o atendimento.',{status:422,code:'PACKAGE_CAPACITY'});
     const lookup=dependencies.lookup || require('../catalog/product-resolver').findProductBySku;
-    let weight=config.tare, insurance=0;
-    for(const item of normalized) {
-        const product=await lookup(item.sku), grams=Number(product?.shippingWeightGrams);
-        const {getProductPrice}=require('../catalog/catalog-service');
-        const {normalizePrice}=require('../catalog/product-resolver');
-        const price=normalizePrice(getProductPrice(product || {}));
-        if(!product || product.active===false || (config.fixedWeight===null && (!Number.isFinite(grams) || grams<=0)) || !Number.isFinite(price) || price<=0) throw new AppError('Este produto ainda não possui os dados necessários para cotar o frete.',{status:422,code:'SHIPPING_PRODUCT_DATA_MISSING'});
-        if(Number.isFinite(grams) && grams>0) weight+=grams*item.quantity;
-        insurance+=price*item.quantity;
-    }
-    if(weight>config.maxWeight) throw new AppError('Esta sacola ultrapassa o limite de 2 kg da embalagem. Consulte uma cotação de envio com o atendimento.',{status:422,code:'PACKAGE_CAPACITY'});
-    // Fixed weight is the complete package, including tare; never add the box twice.
-    if(config.fixedWeight!==null) {
-        if(weight>config.fixedWeight) throw new AppError('Esta sacola ultrapassa o peso padrão de cotação. Consulte o atendimento.',{status:422,code:'PACKAGE_CAPACITY'});
-        weight=config.fixedWeight;
-    }
+    const {getProductPrice}=require('../catalog/catalog-service');
+    const {normalizePrice}=require('../catalog/product-resolver');
+    const boxes=await planPackages(normalized,config,lookup,product=>normalizePrice(getProductPrice(product)));
+    if((dependencies.env || process.env).MELHOR_ENVIO_AUTH_MODE==='oauth') config.token=await require('./melhor-envio-oauth').service(dependencies).accessToken();
+    // Each quote describes one real volume, then identical available services are summed.
+    const groups=await Promise.all(boxes.map(box=>quoteVolume(destination,config,box,dependencies)));
+    const options=combineOptions(groups);
+    if(!options.length) throw unavailable();
+    return {originCep:config.origin,destinationCep:destination,options};
+}
+async function quoteVolume(destination,config,box,dependencies) {
+    const weight=box.weight;
     const payload={from:{postal_code:config.origin},to:{postal_code:destination},
-        volumes:[{length:config.length,width:config.width,height:config.height,weight:Math.ceil(weight)/1000,insurance:Number(insurance.toFixed(2))}],
+        volumes:[{length:config.length,width:config.width,height:config.height,weight:Math.ceil(weight)/1000,insurance:Number(box.insurance.toFixed(2))}],
         services:'1,2',options:{receipt:false,own_hand:false}};
     let rows;
-    if((dependencies.env || process.env).MELHOR_ENVIO_AUTH_MODE==='oauth') config.token=await require('./melhor-envio-oauth').service(dependencies).accessToken();
     try {
         const response=await (dependencies.fetch || fetch)('https://www.melhorenvio.com.br/api/v2/me/shipment/calculate',{
             method:'POST',headers:{Authorization:'Bearer '+config.token,'Content-Type':'application/json',Accept:'application/json','User-Agent':config.userAgent},
@@ -91,10 +86,10 @@ async function quoteShipping({cep,items},dependencies={}) {
             return [];
         }
         return [{code:'me:'+id,name:services[id],cost:Number(cost.toFixed(2)),transitDays:days,preparationDays:config.preparationDays,
-            homeDelivery:false,provider:'melhor_envio',serviceId:id,package:payload.volumes[0],
+            homeDelivery:false,provider:'melhor_envio',serviceId:id,package:{...payload.volumes[0],items:box.items},
             estimatedWeight:config.fixedWeight!==null,quoteWeightGrams:weight}];
     }).sort((a,b)=>a.cost-b.cost);
     if(!options.length) throw unavailable();
-    return {originCep:config.origin,destinationCep:destination,options};
+    return options;
 }
 module.exports={configuration,quoteShipping};

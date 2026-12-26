@@ -373,7 +373,7 @@ app.post(
                 deliveryMethod
             });
             const shippingDetails = deliveryMethod === 'delivery'
-                ? await require('./server/modules/shipping/correios-service').authorizeShipping({
+                ? await require('./server/modules/shipping/shipping-provider').authorizeShipping({
                     cep: customerShipping.shipping.address.cep,
                     items: requestedItems, selection: order.shippingSelection
                   }) : null;

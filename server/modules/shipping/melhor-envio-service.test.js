@@ -33,16 +33,20 @@ test('authorized fixed weight includes box and allows products without measured 
         }}));
         assert.equal(quote.options[0].estimatedWeight,true);assert.equal(quote.options[0].quoteWeightGrams,2000);
     }
-    await assert.rejects(quoteShipping({cep:input.cep,items:[{sku:'A',quantity:5}]},dependencies({env:fixedEnv})),e=>e.code==='PACKAGE_CAPACITY');
-    await assert.rejects(quoteShipping(input,dependencies({env:fixedEnv,lookup:async()=>({price:40,shippingWeightGrams:1100})})),e=>e.code==='PACKAGE_CAPACITY');
+    const multi=await quoteShipping({cep:input.cep,items:[{sku:'A',quantity:11}]},dependencies({env:fixedEnv}));
+    assert.equal(multi.options[0].packageCount,4);assert.equal(multi.options[0].cost,103.6);assert.equal(multi.options[0].quoteWeightGrams,8000);
+    const estimated=await quoteShipping({cep:input.cep,items:[{sku:'A',quantity:11}]},dependencies({env:fixedEnv,lookup:async()=>({price:40,weight:'250ml'})}));
+    assert.equal(estimated.options[0].packageCount,3);assert.equal(estimated.options[0].cost,77.7);
+    const split=await quoteShipping(input,dependencies({env:fixedEnv,lookup:async()=>({price:40,shippingWeightGrams:1100})}));
+    assert.equal(split.options[0].packageCount,2);
     await assert.rejects(quoteShipping(input,dependencies({env:fixedEnv,lookup:async()=>null})),e=>e.code==='SHIPPING_PRODUCT_DATA_MISSING');
     for(const value of ['','0','NaN','2040']) assert.throws(()=>configuration({...fixedEnv,SHIPPING_PACKAGE_FIXED_WEIGHT_GRAMS:value}));
 });
 test('missing shipping weights, overweight and capacity do not call provider',async()=>{
     const notCalled=async()=>assert.fail('provider should not be called');
     await assert.rejects(quoteShipping(input,dependencies({lookup:async()=>({price:40,weight:'500ml'}),fetch:notCalled})),e=>e.code==='SHIPPING_PRODUCT_DATA_MISSING');
-    await assert.rejects(quoteShipping(input,dependencies({lookup:async()=>({price:40,shippingWeightGrams:1000}),fetch:notCalled})),e=>e.code==='PACKAGE_CAPACITY');
-    await assert.rejects(quoteShipping({...input,items:[{sku:'A',quantity:4}]},dependencies({fetch:notCalled})),e=>e.code==='PACKAGE_CAPACITY');
+    await assert.rejects(quoteShipping(input,dependencies({lookup:async()=>({price:40,shippingWeightGrams:2000}),fetch:notCalled})),e=>e.code==='PACKAGE_CAPACITY');
+    const multi=await quoteShipping({...input,items:[{sku:'A',quantity:4}]},dependencies());assert.equal(multi.options[0].packageCount,2);
 });
 test('only valid single-package PAC and SEDEX with price and deadline are offered',async()=>{
     const rows=[result(),result({id:99}),result({error:'unavailable'}),result({custom_price:'bad'}),result({custom_delivery_time:null}),result({custom_delivery_time:''}),result({packages:[{},{}]}),result({company:{id:9}})];
@@ -72,4 +76,24 @@ test('invalid service diagnostics contain only safe flags, not upstream error te
     await assert.rejects(quoteShipping(input,dependencies({diagnostic:data=>diagnostics.push(data),fetch:async()=>({ok:true,json:async()=>[result({error:'private-test-token private address'})]})})),error=>error.code==='SHIPPING_UNAVAILABLE');
     assert.equal(diagnostics[0].providerError,true);
     assert.doesNotMatch(JSON.stringify(diagnostics),/private|address|token/i);
+});
+
+test('store delivery is independent, has a fixed server-authorized price and deadline',async()=>{
+    const {quoteShipping:quote,authorizeShipping}=require('./shipping-provider');
+    const unavailable=dependencies({env:{SHIPPING_PROVIDER:'melhor_envio'}});
+    const result=await quote(input,unavailable);
+    assert.equal(result.carrierUnavailable,true);
+    const store=result.options[0]; assert.equal(store.cost,25);assert.equal(store.deliveryMinDays,3);assert.equal(store.deliveryMaxDays,5);
+    const authorized=await authorizeShipping({...input,selection:{code:store.code,cost:25}},unavailable);
+    assert.equal(authorized.carrier,'Fios Perfeitos');assert.equal(authorized.cost,25);
+    await assert.rejects(authorizeShipping({...input,selection:{code:store.code,cost:1}},unavailable),e=>e.code==='SHIPPING_QUOTE_CHANGED');
+    await assert.rejects(quote({...input,cep:'123'},unavailable));
+});
+test('only services available for every box are offered; sum rates and use latest deadline',async()=>{
+    let call=0;
+    const quote=await quoteShipping({...input,items:[{sku:'A',quantity:5}]},dependencies({fetch:async()=>{
+        const n=++call;
+        return {ok:true,json:async()=>[result({custom_price:n===1?'12.34':'20.01',custom_delivery_time:n===1?2:5}),...(n===1?[result({id:2,name:'SEDEX'})]:[])]};
+    }}));
+    assert.equal(quote.options.length,1);assert.equal(quote.options[0].cost,32.35);assert.equal(quote.options[0].transitDays,5);assert.equal(quote.options[0].packageCount,2);
 });

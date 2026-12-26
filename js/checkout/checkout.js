@@ -794,7 +794,7 @@ async function calculateShippingOptions() {
     if (cep.length !== 8) { status.textContent = 'Informe um CEP com 8 dígitos.'; return; }
     const requestId = shippingRequest;
     button.disabled = true;
-    status.textContent = 'Consultando preços e prazos dos Correios…';
+    status.textContent = 'Consultando opções de entrega…';
     try {
         const quote = await calcularFretePorCEP(cep, cart);
         if (requestId !== shippingRequest || onlyDigits(elements.cep.value) !== cep) return;
@@ -805,16 +805,19 @@ async function calculateShippingOptions() {
             const input = document.createElement('input'); input.type = 'radio'; input.name = 'shippingService'; input.value = option.code;
             const content = document.createElement('span'); content.className = 'choice-content';
             const title = document.createElement('strong'); title.textContent = option.name + ' — ' + formatCurrency(option.cost);
-            const detail = document.createElement('small'); detail.textContent = 'Transporte: ' + option.transitDays + ' dia(s) úteis após postagem. Preparação: até ' + option.preparationDays + ' dia(s) úteis após confirmação do pagamento.' + (option.homeDelivery ? '' : ' Poderá ser necessária retirada em unidade dos Correios.');
+            const detail = document.createElement('small'); detail.textContent = option.provider === 'store' ? 'Entrega em 3 a 5 dias úteis após a confirmação do pagamento.' : 'Transporte: ' + option.transitDays + ' dia(s) úteis após postagem. Preparação: até ' + option.preparationDays + ' dia(s) úteis após confirmação do pagamento.' + (option.homeDelivery ? '' : ' Poderá ser necessária retirada em unidade dos Correios.');
             content.append(title, detail); label.append(input, content); container.append(label);
             if (option.estimatedWeight === true) {
                 const estimate = document.createElement('small');
-                estimate.textContent = 'Cotação com peso padrão estimado de 2 kg, incluindo a embalagem, para até 4 produtos. Pode superar o frete de um pacote mais leve.';
+                estimate.textContent = 'Cotação estimada com ' + (option.packageCount || 1) + ' volume(s), usando o peso padrão por embalagem. O frete pode superar o de pacotes mais leves.';
                 content.append(estimate);
+            }
+            if (option.provider !== 'store' && (option.packageCount || 1) > 1) {
+                const volumes = document.createElement('small'); volumes.textContent = option.packageCount + ' volumes — frete total.'; content.append(volumes);
             }
             input.addEventListener('change', () => { selectedShipping = option; shippingDestination = cep; renderCart(); });
         }
-        status.textContent = 'Escolha uma opção. O valor será conferido novamente antes do pagamento.';
+        status.textContent = quote.carrierUnavailable ? 'Frete da loja disponível. As demais opções não estão disponíveis no momento.' : 'Escolha uma opção. O valor será conferido novamente antes do pagamento.';
     } catch (error) {
         if (requestId === shippingRequest) {
             shippingQuoteError = shippingFailureMessage(error.code,error.message);
@@ -1508,7 +1511,7 @@ function getPaymentMethod() {
 function createOrder() {
     if(getPricing().promotionalQuantity>1)throw new Error('A promoção relâmpago permite apenas uma unidade por cliente.');
     if (getDeliveryMethod() === 'delivery' && (!selectedShipping || shippingDestination !== onlyDigits(elements.cep.value))) {
-        throw new Error(shippingQuoteError || 'Calcule a entrega e selecione uma opção dos Correios antes de confirmar.');
+        throw new Error(shippingQuoteError || 'Calcule a entrega e selecione uma opção antes de confirmar.');
     }
 
     const items =

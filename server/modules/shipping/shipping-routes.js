@@ -6,8 +6,8 @@ const requests=new Map();
 router.get('/melhor-envio/callback',require('./melhor-envio-oauth').callback);
 router.get('/configuration',(req,res)=>{
   res.setHeader('Cache-Control','no-store');
-  try {configuration();res.json({enabled:true});}
-  catch {res.json({enabled:false,message:'A entrega pelos Correios ainda não está disponível. Consulte nosso atendimento antes de finalizar.'});}
+  try {configuration();res.json({enabled:true,carrierEnabled:true});}
+  catch {res.json({enabled:true,carrierEnabled:false});}
 });
 router.post('/quote',async(req,res,next)=>{
   const now=Date.now(); const key=req.ip;

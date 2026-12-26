@@ -16,7 +16,7 @@ O cliente informa o CEP, recebe preço e prazo, escolhe o serviço e o valor int
 
 As tarifas são do Melhor Envio: a loja precisa emitir a etiqueta correspondente na plataforma e postar conforme as regras dela. Pagar diretamente o frete de balcão dos Correios pode gerar outro preço. Este código somente cota e guarda os dados selecionados no pedido; emissão e pagamento da etiqueta ficam a cargo da loja.
 
-Somente cota uma embalagem por pedido, respeitando peso e capacidade configurados. Sacolas que excedem a capacidade exigem outra cotação/embalagem e são bloqueadas para evitar cobrança incorreta. Não considera qualquer carrinho automaticamente acomodável na caixa informada.
+Cota até 20 embalagens por pedido, respeitando peso e quantidade por caixa. Cada volume é cotado individualmente; apenas serviços disponíveis para todos os volumes são oferecidos, com soma dos preços e maior prazo de transporte. Não considera que dimensões desconhecidas de produtos garantam encaixe; a capacidade da caixa deve continuar validada fisicamente. Frete da loja: R$ 25,00 por pedido e 3 a 5 dias úteis após pagamento, disponível independentemente do transportador.
 
 Documentação: https://docs.melhorenvio.com.br/docs/cotacao-de-fretes e https://docs.melhorenvio.com.br/reference/calculo-de-fretes-por-produtos
 

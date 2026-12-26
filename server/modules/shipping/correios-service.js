@@ -1,5 +1,6 @@
 'use strict';
 const { AppError } = require('../../core/app-error');
+const {planPackages,combineOptions}=require('./package-planner');
 const SERVICES = { '03298': 'PAC', '03220': 'SEDEX', '03158': 'SEDEX 10', '03140': 'SEDEX 12' };
 const unavailable = () => new AppError('A cotação de entrega está temporariamente indisponível. Fale com nosso atendimento.', {status:503,code:'SHIPPING_UNAVAILABLE'});
 let cachedToken = null;
@@ -11,12 +12,14 @@ function configuration(env = process.env) {
     contract: env.CORREIOS_CONTRACT, dr: env.CORREIOS_DR,
     length: Number(env.CORREIOS_PACKAGE_LENGTH_CM), width: Number(env.CORREIOS_PACKAGE_WIDTH_CM),
     height: Number(env.CORREIOS_PACKAGE_HEIGHT_CM), tare: Number(env.CORREIOS_PACKAGE_TARE_GRAMS),
-    maxItems: Number(env.CORREIOS_PACKAGE_MAX_ITEMS), preparationDays: Number(String(env.CORREIOS_PREPARATION_DAYS ?? '').trim() || '3'),
+    maxItems: Number(env.CORREIOS_PACKAGE_MAX_ITEMS), maxWeight:Number(env.SHIPPING_PACKAGE_MAX_WEIGHT_GRAMS || 2000), fixedWeight:env.SHIPPING_WEIGHT_MODE==='fixed'?Number(env.SHIPPING_PACKAGE_FIXED_WEIGHT_GRAMS):null, preparationDays: Number(String(env.CORREIOS_PREPARATION_DAYS ?? '').trim() || '3'),
     codes: String(env.CORREIOS_SERVICE_CODES || '03298,03220,03158,03140').split(',').map(s=>s.trim())
   };
   if (!/^\d{8}$/.test(config.origin) || !config.user || !config.password || !config.contract || !/^\d{1,2}$/.test(config.dr || '') ||
       ![config.length,config.width,config.height].every(n=>Number.isFinite(n)&&n>0&&n<=100) ||
       !Number.isFinite(config.tare) || config.tare<0 || !Number.isInteger(config.maxItems) || config.maxItems<1 ||
+      !Number.isFinite(config.maxWeight) || config.maxWeight<=0 || config.maxWeight>2000 ||
+      (config.fixedWeight!==null && (!Number.isFinite(config.fixedWeight)||config.fixedWeight<=config.tare||config.fixedWeight>config.maxWeight)) ||
       !Number.isInteger(config.preparationDays) || config.preparationDays<0 ||
       !config.codes.length || config.codes.length>10 || config.codes.some(code=>!SERVICES[code])) {
     throw new AppError('A entrega pelos Correios ainda não está disponível nesta loja. Consulte as opções pelo nosso atendimento.', {status:503,code:'SHIPPING_NOT_CONFIGURED'});
@@ -66,19 +69,18 @@ async function quoteShipping({cep,items}, dependencies={}) {
   if (!/^\d{8}$/.test(destination)) throw new AppError('Informe um CEP válido para entrega.');
   const normalized=normalizeItems(items);
   const config=configuration(dependencies.env || process.env);
-  if (normalized.reduce((sum,item)=>sum+item.quantity,0)>config.maxItems) throw new AppError('Esta sacola precisa de uma cotação de embalagem com o atendimento.',{status:422,code:'PACKAGE_CAPACITY'});
   const lookup=dependencies.lookup || require('../catalog/product-resolver').findProductBySku;
-  let weight=config.tare;
-  for (const item of normalized) {
-    const product=await lookup(item.sku);
-    const grams=Number(product?.shippingWeightGrams);
-    if (!product || product.active===false || !Number.isFinite(grams) || grams<=0) throw unavailable();
-    weight+=grams*item.quantity;
-  }
-  if (weight>30000) throw new AppError('Esta sacola precisa de uma cotação especial de entrega.',{status:422});
+  const boxes=await planPackages(normalized,config,lookup);
   const fetchImpl=dependencies.fetch || fetch;
   const token=dependencies.token || await accessToken(config,fetchImpl);
   const headers={Authorization:'Bearer '+token,Accept:'application/json'};
+  const groups=await Promise.all(boxes.map(box=>quoteVolume(destination,config,box,fetchImpl,headers)));
+  const available=combineOptions(groups);
+  if (!available.length) throw unavailable();
+  return {originCep:config.origin,destinationCep:destination,options:available};
+}
+async function quoteVolume(destination,config,box,fetchImpl,headers) {
+  const weight=box.weight;
   const options=await Promise.all(config.codes.map(async code=>{
     const common={cepOrigem:config.origin,cepDestino:destination};
     const priceParams=new URLSearchParams({...common,psObjeto:String(Math.ceil(weight)),tpObjeto:'2',comprimento:String(config.length),largura:String(config.width),altura:String(config.height),nuContrato:config.contract,nuDR:config.dr});
@@ -89,12 +91,12 @@ async function quoteShipping({cep,items}, dependencies={}) {
       ]);
       const cost=priceNumber(price.pcFinal); const days=Number(deadline.prazoEntrega);
       if (price.txErro || deadline.txErro || price.coProduto!==code || deadline.coProduto!==code || !Number.isFinite(cost) || cost<=0 || deadline.prazoEntrega==null || !Number.isInteger(days) || days<0) return null;
-      return {code,name:SERVICES[code],cost:Number(cost.toFixed(2)),transitDays:days,preparationDays:config.preparationDays,homeDelivery:deadline.entregaDomiciliar==='S'};
+      return {code,name:SERVICES[code],cost:Number(cost.toFixed(2)),transitDays:days,preparationDays:config.preparationDays,homeDelivery:deadline.entregaDomiciliar==='S',provider:'correios',package:{length:config.length,width:config.width,height:config.height,weight:Math.ceil(weight)/1000,items:box.items},estimatedWeight:config.fixedWeight!==null,quoteWeightGrams:weight};
     } catch { return null; }
   }));
   const available=options.filter(Boolean).sort((a,b)=>a.cost-b.cost);
   if (!available.length) throw unavailable();
-  return {originCep:config.origin,destinationCep:destination,options:available};
+  return available;
 }
 
 async function authorizeShipping({cep,items,selection}, dependencies) {
